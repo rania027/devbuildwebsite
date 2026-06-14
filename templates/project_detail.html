@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}— {{ project.title }}{% endblock %}
+{% block extra_css %}
+<style>
+.back-btn {
+  display:inline-flex; align-items:center; gap:6px;
+  color:var(--text2); text-decoration:none; font-size:0.88rem;
+  margin-bottom:16px; padding:6px 12px; border-radius:8px;
+  background:var(--bg3); border:1px solid var(--border); transition:all 0.2s;
+}
+.back-btn:hover { color:var(--accent); border-color:var(--accent); }
+.detail-card { background:var(--card); border:1px solid var(--border); border-radius:16px; overflow:hidden; margin-bottom:16px; }
+.detail-image { width:100%; max-height:360px; object-fit:cover; }
+.detail-body { padding:20px; }
+.detail-title { font-size:1.3rem; font-weight:700; margin-bottom:8px; }
+.detail-desc { color:var(--text2); font-size:0.9rem; line-height:1.6; margin-bottom:14px; }
+.detail-actions { display:flex; align-items:center; gap:6px; padding:14px 20px; border-top:1px solid var(--border); }
+.comments-section { padding:20px; border-top:1px solid var(--border); }
+.comments-title { font-size:0.95rem; font-weight:700; margin-bottom:14px; }
+.comment-input-row { display:flex; gap:8px; margin-top:16px; }
+.no-image-placeholder {
+  width:100%; height:180px;
+  background:linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+  display:flex; align-items:center; justify-content:center;
+  font-size:3rem; opacity:0.7;
+}
+</style>
+{% endblock %}
+{% block content %}
+<a href="javascript:history.back()" class="back-btn"><i class="fas fa-arrow-left"></i> Back</a>
+
+{% if project %}
+<div class="detail-card">
+  {% if project.image %}
+  <img src="/static/uploads/{{ project.image }}" class="detail-image" alt="{{ project.title }}"/>
+  {% else %}
+  <div class="no-image-placeholder">💻</div>
+  {% endif %}
+
+  <div class="detail-body">
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+      <img src="/static/uploads/{{ project.avatar }}"
+           onerror="this.src='https://ui-avatars.com/api/?name={{ project.username }}&background=6c63ff&color=fff&size=40'"
+           style="width:40px;height:40px;border-radius:50%;border:2px solid var(--accent);object-fit:cover;" alt="{{ project.username }}"/>
+      <div>
+        <a href="/profile/{{ project.username }}" style="color:var(--accent);text-decoration:none;font-weight:600;font-size:0.92rem;">@{{ project.username }}</a>
+        <div style="font-size:0.75rem;color:var(--text2);">{{ project.created_at[:10] }}</div>
+      </div>
+    </div>
+
+    <div class="detail-title">{{ project.title }}</div>
+    {% if project.description %}
+    <div class="detail-desc">{{ project.description }}</div>
+    {% endif %}
+
+    {% if project.tech_stack %}
+    <div class="tech-tags" style="margin-bottom:14px;">
+      {% for tag in project.tech_stack.split(',') %}
+      <span class="tag">{{ tag.strip() }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      {% if project.github_link %}
+      <a href="{{ project.github_link }}" target="_blank" class="link-btn" style="display:inline-flex;align-items:center;gap:6px;">
+        <i class="fab fa-github"></i> View Code
+      </a>
+      {% endif %}
+      {% if project.demo_link %}
+      <a href="{{ project.demo_link }}" target="_blank" class="link-btn" style="display:inline-flex;align-items:center;gap:6px;">
+        <i class="fas fa-play"></i> Live Demo
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="detail-actions">
+    <button class="action-btn {% if project.user_liked %}liked{% endif %}" onclick="toggleLike({{ project.id }}, this)">
+      <i class="{% if project.user_liked %}fas{% else %}far{% endif %} fa-heart"></i>
+      <span class="like-count">{{ project.like_count }}</span> Likes
+    </button>
+    <button class="action-btn" onclick="document.getElementById('comment-box').focus()">
+      <i class="far fa-comment"></i> {{ project.comment_count }} Comments
+    </button>
+    <button class="action-btn {% if project.user_saved %}saved{% endif %}" onclick="toggleSave({{ project.id }}, this)">
+      <i class="{% if project.user_saved %}fas{% else %}far{% endif %} fa-bookmark"></i>
+      {% if project.user_saved %}Saved{% else %}Save{% endif %}
+    </button>
+  </div>
+
+  <div class="comments-section">
+    <div class="comments-title">💬 Comments ({{ project.comment_count }})</div>
+
+    <div id="comments-list">
+      {% if not comments %}
+      <div style="color:var(--text2);font-size:0.85rem;text-align:center;padding:20px 0;">
+        No comments yet. Be the first! 🚀
+      </div>
+      {% endif %}
+      {% for c in comments %}
+      <div class="comment" style="margin-bottom:12px;">
+        <img src="/static/uploads/{{ c.avatar }}"
+             onerror="this.src='https://ui-avatars.com/api/?name={{ c.username }}&background=6c63ff&color=fff&size=32'"
+             class="avatar" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1px solid var(--border);"/>
+        <div class="comment-bubble">
+          <div class="comment-user">@{{ c.username }}</div>
+          <div class="comment-text">{{ c.content }}</div>
+          <div style="font-size:0.7rem;color:var(--text2);margin-top:3px;">{{ c.created_at[:16] }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="comment-input-row">
+      <img src="/static/uploads/{{ user.avatar }}"
+           onerror="this.src='https://ui-avatars.com/api/?name={{ user.username }}&background=6c63ff&color=fff&size=36'"
+           style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid var(--accent);"/>
+      <input type="text" class="input" id="comment-box" placeholder="Write a comment..."
+             style="font-size:0.88rem;"
+             onkeydown="if(event.key==='Enter') postComment()"/>
+      <button class="btn btn-primary" style="padding:8px 16px;font-size:0.85rem;white-space:nowrap;"
+              onclick="postComment()">Post</button>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><h3>Project not found</h3></div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function toggleLike(projectId, btn) {
+  const res = await fetch(`/api/like/${projectId}`, {method:'POST'});
+  const data = await res.json();
+  const icon = btn.querySelector('i');
+  const count = btn.querySelector('.like-count');
+  if (data.liked) { icon.className='fas fa-heart'; btn.classList.add('liked'); }
+  else { icon.className='far fa-heart'; btn.classList.remove('liked'); }
+  count.textContent = data.count;
+}
+async function toggleSave(projectId, btn) {
+  const res = await fetch(`/api/save/${projectId}`, {method:'POST'});
+  const data = await res.json();
+  const icon = btn.querySelector('i');
+  if (data.saved) { icon.className='fas fa-bookmark'; btn.classList.add('saved'); btn.innerHTML = icon.outerHTML + ' Saved'; }
+  else { icon.className='far fa-bookmark'; btn.classList.remove('saved'); btn.innerHTML = icon.outerHTML + ' Save'; }
+}
+async function postComment() {
+  const input = document.getElementById('comment-box');
+  const content = input.value.trim();
+  if (!content) return;
+  const res = await fetch(`/api/comment/{{ project.id }}`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({content})
+  });
+  const data = await res.json();
+  if (data.username) {
+    const list = document.getElementById('comments-list');
+    const now = new Date().toISOString().slice(0,16);
+    list.innerHTML += `
+      <div class="comment" style="margin-bottom:12px;">
+        <img src="/static/uploads/${data.avatar}"
+             onerror="this.src='https://ui-avatars.com/api/?name=${data.username}&background=6c63ff&color=fff&size=32'"
+             style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1px solid var(--border);"/>
+        <div class="comment-bubble">
+          <div class="comment-user">@${data.username}</div>
+          <div class="comment-text">${data.content}</div>
+          <div style="font-size:0.7rem;color:var(--text2);margin-top:3px;">${now}</div>
+        </div>
+      </div>`;
+    input.value = '';
+    list.scrollTop = list.scrollHeight;
+  }
+}
+</script>
+{% endblock %}

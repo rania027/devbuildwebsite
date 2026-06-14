@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}— Setup 2FA{% endblock %}
+{% block extra_css %}
+<style>
+.setup-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;margin-bottom:14px;}
+.qr-wrap{text-align:center;padding:16px;background:rgba(124,58,237,0.05);border:1px solid var(--border);border-radius:12px;margin:16px 0;}
+.qr-wrap img{width:180px;height:180px;border-radius:8px;border:4px solid #fff;}
+.secret-box{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-size:0.9rem;color:var(--accent2);text-align:center;letter-spacing:2px;margin-bottom:16px;word-break:break-all;}
+.step{display:flex;gap:12px;margin-bottom:14px;align-items:flex-start;}
+.step-num{width:26px;height:26px;border-radius:50%;background:rgba(124,58,237,0.2);border:1px solid var(--accent);color:var(--accent2);font-size:0.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.step-text{font-size:0.85rem;color:var(--text2);line-height:1.5;}
+.step-text strong{color:var(--text);}
+</style>
+{% endblock %}
+{% block content %}
+<div style="margin-bottom:16px;">
+  <a href="/settings" style="color:var(--text2);text-decoration:none;font-size:0.85rem;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:7px;background:var(--bg3);border:1px solid var(--border);">
+    <i class="fas fa-arrow-left"></i> Back to Settings
+  </a>
+</div>
+
+<div class="setup-card">
+  <h2 style="font-size:1.1rem;margin-bottom:6px;"><i class="fas fa-shield-halved" style="color:var(--accent2);"></i> Setup Google Authenticator</h2>
+  <p style="color:var(--text2);font-size:0.83rem;margin-bottom:16px;">Follow the steps below to enable two-factor authentication on your account.</p>
+
+  <div class="step"><div class="step-num">1</div><div class="step-text"><strong>Download Google Authenticator</strong> on your phone from the App Store or Google Play.</div></div>
+  <div class="step"><div class="step-num">2</div><div class="step-text"><strong>Scan this QR code</strong> inside the app, or manually enter the secret key below.</div></div>
+
+  <div class="qr-wrap">
+    <img src="data:image/png;base64,{{ qr_b64 }}" alt="QR Code"/>
+    <div style="margin-top:10px;font-size:0.75rem;color:var(--text2);">Scan with Google Authenticator</div>
+  </div>
+
+  <div style="font-size:0.75rem;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">Manual Secret Key</div>
+  <div class="secret-box">{{ secret }}</div>
+
+  <div class="step"><div class="step-num">3</div><div class="step-text"><strong>Enter the 6-digit code</strong> shown in the app below to confirm setup.</div></div>
+
+  <form method="POST" action="/enable-2fa">
+    <div class="form-group">
+      <label>Verification Code</label>
+      <input class="input" type="text" name="code" placeholder="000000" maxlength="6" inputmode="numeric"
+             style="font-family:'JetBrains Mono',monospace;font-size:1.2rem;text-align:center;letter-spacing:8px;" required autofocus/>
+    </div>
+    <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;">
+      <i class="fas fa-check"></i> Enable 2FA
+    </button>
+  </form>
+</div>
+{% endblock %}

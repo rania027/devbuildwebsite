@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>DevBuild — 2FA Verification</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    :root[data-theme="dark"]{--bg:#08080f;--card:#0f0f1c;--border:#1e1e32;--bg3:#13131f;--text:#e2e4f0;--text2:#7a7d9a;--accent:#7c3aed;--accent2:#a855f7;--glow:rgba(124,58,237,0.25);--red:#ef4444;}
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+    .wrap{width:100%;max-width:380px;}
+    .logo{font-family:'JetBrains Mono',monospace;font-size:1.3rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;margin-bottom:28px;display:block;text-decoration:none;}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:32px;text-align:center;}
+    .icon-ring{width:64px;height:64px;border-radius:50%;background:rgba(124,58,237,0.15);border:2px solid rgba(124,58,237,0.3);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:1.5rem;color:var(--accent2);}
+    h2{font-size:1.1rem;margin-bottom:6px;}
+    .sub{color:var(--text2);font-size:0.83rem;margin-bottom:22px;line-height:1.5;}
+    input{width:100%;background:var(--bg3);border:2px solid var(--border);color:var(--text);padding:13px;border-radius:10px;font-size:1.5rem;font-family:'JetBrains Mono',monospace;text-align:center;letter-spacing:12px;outline:none;transition:all 0.2s;}
+    input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,58,237,0.2);}
+    .btn{width:100%;padding:12px;margin-top:14px;border-radius:8px;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:0.95rem;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;}
+    .alert{padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:0.82rem;display:flex;align-items:center;gap:8px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:var(--red);}
+    .back{display:inline-flex;align-items:center;gap:6px;color:var(--text2);text-decoration:none;font-size:0.82rem;margin-top:16px;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="/" class="logo">&lt;DevBuild/&gt;</a>
+    <div class="card">
+      <div class="icon-ring"><i class="fas fa-shield-halved"></i></div>
+      <h2>Two-Factor Authentication</h2>
+      <p class="sub">Open Google Authenticator and enter the 6-digit code for DevBuild.</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert"><i class="fas fa-exclamation-circle"></i>{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      <form method="POST">
+        <input type="text" name="code" placeholder="000000" maxlength="6" inputmode="numeric" autofocus required/>
+        <button class="btn" type="submit">Verify & Login</button>
+      </form>
+      <a href="/login" class="back"><i class="fas fa-arrow-left"></i> Back to login</a>
+    </div>
+  </div>
+</body>
+</html>

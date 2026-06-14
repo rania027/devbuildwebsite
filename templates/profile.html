@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}— @{{ profile_user.username }}{% endblock %}
+{% block extra_css %}
+<style>
+.profile-cover {
+  width:100%; height:130px; border-radius:16px 16px 0 0;
+  background:linear-gradient(135deg, var(--accent), var(--accent2));
+  position:relative; overflow:hidden;
+}
+.profile-cover-img { width:100%; height:100%; object-fit:cover; }
+.profile-card { background:var(--card); border:1px solid var(--border); border-radius:16px; margin-bottom:16px; overflow:hidden; }
+.profile-info { padding:0 16px 16px; }
+.profile-avatar-wrap { margin-top:-36px; margin-bottom:10px; }
+.profile-avatar {
+  width:72px; height:72px; border-radius:50%;
+  border:3px solid var(--card); object-fit:cover;
+  background:var(--bg3);
+}
+.profile-name { font-size:1.15rem; font-weight:700; }
+.profile-username { color:var(--accent); font-family:'JetBrains Mono',monospace; font-size:0.88rem; margin-bottom:6px; }
+.profile-bio { color:var(--text2); font-size:0.85rem; margin-bottom:10px; line-height:1.5; }
+.skills-wrap { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.skill-tag { background:rgba(108,99,255,0.15); border:1px solid rgba(108,99,255,0.3); color:var(--accent); font-size:0.75rem; padding:3px 10px; border-radius:20px; }
+.stats-row { display:flex; gap:20px; margin-bottom:14px; }
+.stat { text-align:center; }
+.stat-num { font-size:1.1rem; font-weight:700; }
+.stat-label { font-size:0.72rem; color:var(--text2); }
+.profile-actions { display:flex; gap:8px; }
+.bud-btn-lg {
+  flex:1; padding:9px; border-radius:10px; font-size:0.88rem; font-weight:600;
+  cursor:pointer; border:none; font-family:'Space Grotesk',sans-serif; transition:all 0.2s;
+}
+.bud-btn-lg.not-bud { background:var(--accent); color:#fff; box-shadow:0 4px 12px var(--glow); }
+.bud-btn-lg.is-bud { background:var(--bg3); color:var(--text2); border:1px solid var(--border); }
+.msg-btn { padding:9px 16px; border-radius:10px; background:var(--bg3); border:1px solid var(--border); color:var(--text2); cursor:pointer; font-family:'Space Grotesk',sans-serif; font-size:0.88rem; transition:all 0.2s; }
+.msg-btn:hover { border-color:var(--accent); color:var(--accent); }
+.tabs { display:flex; border-bottom:1px solid var(--border); margin-bottom:16px; }
+.tab-btn { flex:1; padding:10px; text-align:center; font-size:0.85rem; font-weight:600; cursor:pointer; color:var(--text2); border:none; background:none; font-family:'Space Grotesk',sans-serif; border-bottom:2px solid transparent; transition:all 0.2s; }
+.tab-btn.active { color:var(--accent); border-bottom-color:var(--accent); }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+.proj-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.proj-mini { background:var(--bg3); border:1px solid var(--border); border-radius:12px; overflow:hidden; cursor:pointer; transition:all 0.2s; text-decoration:none; display:block; }
+.proj-mini:hover { box-shadow:0 4px 14px var(--glow); transform:translateY(-2px); }
+.proj-mini img { width:100%; height:90px; object-fit:cover; }
+.proj-mini-body { padding:8px 10px; }
+.proj-mini-title { font-size:0.82rem; font-weight:600; color:var(--text); margin-bottom:4px; }
+.proj-mini-likes { font-size:0.75rem; color:var(--text2); }
+.proj-mini-placeholder { width:100%; height:90px; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-size:1.5rem; opacity:0.6; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="profile-card">
+  <div class="profile-cover">
+    <div style="width:100%;height:100%;background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 50%,var(--accent3) 100%);opacity:0.8;"></div>
+  </div>
+  <div class="profile-info">
+    <div class="profile-avatar-wrap">
+      <img src="/static/uploads/{{ profile_user.avatar }}"
+           onerror="this.src='https://ui-avatars.com/api/?name={{ profile_user.username }}&background=6c63ff&color=fff&size=72'"
+           class="profile-avatar" alt="{{ profile_user.username }}"/>
+    </div>
+    <div class="profile-name">{{ profile_user.full_name or profile_user.username }}</div>
+    <div class="profile-username">@{{ profile_user.username }}</div>
+    {% if profile_user.bio %}
+    <div class="profile-bio">{{ profile_user.bio }}</div>
+    {% endif %}
+    {% if profile_user.skills %}
+    <div class="skills-wrap">
+      {% for skill in profile_user.skills.split(',') %}
+      <span class="skill-tag">{{ skill.strip() }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="stats-row">
+      <div class="stat">
+        <div class="stat-num">{{ projects|length }}</div>
+        <div class="stat-label">Projects</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="bud-count">{{ bud_count }}</div>
+        <div class="stat-label">Tech Buds</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">{{ following_count }}</div>
+        <div class="stat-label">Following</div>
+      </div>
+    </div>
+    {% if profile_user.id != session.user_id %}
+    <div class="profile-actions">
+      <button class="bud-btn-lg {{ 'is-bud' if is_bud else 'not-bud' }}"
+              id="main-bud-btn"
+              onclick="toggleBud({{ profile_user.id }}, this)">
+        {{ '✓ Tech Buds' if is_bud else '+ Add Tech Bud' }}
+      </button>
+    </div>
+    {% else %}
+    <div class="profile-actions">
+      <a href="/edit-profile" class="bud-btn-lg not-bud" style="text-align:center;text-decoration:none;display:block;">
+        ✏️ Edit Profile
+      </a>
+      <a href="/logout" class="msg-btn" style="text-decoration:none;text-align:center;">Logout</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('projects', this)">Projects ({{ projects|length }})</button>
+  <button class="tab-btn" onclick="showTab('saved', this)">Saved ({{ saved_projects|length }})</button>
+  <button class="tab-btn" onclick="showTab('about', this)">About</button>
+</div>
+
+<div id="tab-projects" class="tab-content active">
+  {% if projects %}
+  <div class="proj-grid">
+    {% for p in projects %}
+    <a href="/project/{{ p.id }}" class="proj-mini">
+      {% if p.image %}
+      <img src="/static/uploads/{{ p.image }}" alt="{{ p.title }}"/>
+      {% else %}
+      <div class="proj-mini-placeholder">💻</div>
+      {% endif %}
+      <div class="proj-mini-body">
+        <div class="proj-mini-title">{{ p.title[:30] }}{% if p.title|length > 30 %}...{% endif %}</div>
+        <div class="proj-mini-likes">❤️ {{ p.like_count }} · 💬 {{ p.comment_count }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state"><i class="fas fa-code"></i><h3>No projects yet</h3><p>Start building and share your work!</p></div>
+  {% endif %}
+</div>
+
+<div id="tab-saved" class="tab-content">
+  {% if saved_projects %}
+  <div class="proj-grid">
+    {% for p in saved_projects %}
+    <a href="/project/{{ p.id }}" class="proj-mini">
+      {% if p.image %}
+      <img src="/static/uploads/{{ p.image }}" alt="{{ p.title }}"/>
+      {% else %}
+      <div class="proj-mini-placeholder">🔖</div>
+      {% endif %}
+      <div class="proj-mini-body">
+        <div class="proj-mini-title">{{ p.title[:30] }}</div>
+        <div class="proj-mini-likes">@{{ p.username }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state"><i class="fas fa-bookmark"></i><h3>No saved projects</h3><p>Bookmark projects you love!</p></div>
+  {% endif %}
+</div>
+
+<div id="tab-about" class="tab-content">
+  <div class="card" style="padding:20px;">
+    <div style="margin-bottom:14px;">
+      <div style="font-size:0.75rem;color:var(--text2);margin-bottom:4px;">USERNAME</div>
+      <div style="font-family:'JetBrains Mono',monospace;color:var(--accent);">@{{ profile_user.username }}</div>
+    </div>
+    <div style="margin-bottom:14px;">
+      <div style="font-size:0.75rem;color:var(--text2);margin-bottom:4px;">FULL NAME</div>
+      <div>{{ profile_user.full_name or '—' }}</div>
+    </div>
+    <div style="margin-bottom:14px;">
+      <div style="font-size:0.75rem;color:var(--text2);margin-bottom:4px;">BIO</div>
+      <div style="color:var(--text2);">{{ profile_user.bio or 'No bio yet.' }}</div>
+    </div>
+    <div>
+      <div style="font-size:0.75rem;color:var(--text2);margin-bottom:4px;">SKILLS</div>
+      <div class="skills-wrap">
+        {% if profile_user.skills %}
+          {% for skill in profile_user.skills.split(',') %}
+          <span class="skill-tag">{{ skill.strip() }}</span>
+          {% endfor %}
+        {% else %}
+        <span style="color:var(--text2);">No skills listed yet.</span>
+        {% endif %}
+      </div>
+    </div>
+    <div style="margin-top:14px;">
+      <div style="font-size:0.75rem;color:var(--text2);margin-bottom:4px;">JOINED</div>
+      <div style="color:var(--text2);">{{ profile_user.created_at[:10] }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+async function toggleBud(userId, btn) {
+  const res = await fetch(`/api/bud/${userId}`, {method:'POST'});
+  const data = await res.json();
+  const countEl = document.getElementById('bud-count');
+  if (data.is_bud) { btn.textContent='✓ Tech Buds'; btn.className='bud-btn-lg is-bud'; }
+  else { btn.textContent='+ Add Tech Bud'; btn.className='bud-btn-lg not-bud'; }
+  if (countEl) countEl.textContent = data.count;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}— Explore{% endblock %}
+{% block extra_css %}
+<style>
+.search-bar-wrap { position:relative; margin-bottom:20px; }
+.search-bar-wrap i { position:absolute; left:16px; top:50%; transform:translateY(-50%); color:var(--text2); }
+.search-bar-wrap input { padding-left:46px !important; font-size:1rem !important; border-radius:14px !important; }
+.section-title { font-size:0.78rem; font-weight:700; color:var(--text2); text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; }
+.user-card {
+  background:var(--card); border:1px solid var(--border); border-radius:14px;
+  padding:14px 16px; display:flex; align-items:center; gap:12px; margin-bottom:10px;
+  transition: box-shadow 0.2s;
+}
+.user-card:hover { box-shadow:0 4px 16px var(--glow); }
+.user-card .ava { width:48px; height:48px; border-radius:50%; border:2px solid var(--accent); object-fit:cover; }
+.user-card .info { flex:1; }
+.user-card .uname { font-weight:600; font-size:0.95rem; text-decoration:none; color:var(--text); }
+.user-card .uname:hover { color:var(--accent); }
+.user-card .meta { font-size:0.78rem; color:var(--text2); margin-top:2px; }
+.bud-btn {
+  padding:7px 16px; border-radius:20px; font-size:0.8rem; font-weight:600;
+  cursor:pointer; border:none; font-family:'Space Grotesk',sans-serif; transition:all 0.2s;
+}
+.bud-btn.not-bud { background:var(--accent); color:#fff; }
+.bud-btn.is-bud { background:var(--bg3); color:var(--text2); border:1px solid var(--border); }
+.tabs { display:flex; gap:8px; margin-bottom:16px; }
+.tab { padding:7px 18px; border-radius:20px; font-size:0.85rem; font-weight:600; cursor:pointer; border:1px solid var(--border); background:var(--bg3); color:var(--text2); transition:all 0.2s; }
+.tab.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+</style>
+{% endblock %}
+{% block content %}
+<form method="GET" action="/explore">
+  <div class="search-bar-wrap">
+    <i class="fas fa-search"></i>
+    <input class="input" type="text" name="q" value="{{ q }}" placeholder="Search projects, @usernames, tech stack..."/>
+  </div>
+</form>
+
+{% if q %}
+<div style="margin-bottom:16px; color:var(--text2); font-size:0.88rem;">
+  Results for <strong style="color:var(--accent);">"{{ q }}"</strong>
+  — {{ projects|length }} projects, {{ users|length }} users
+</div>
+{% endif %}
+
+{% if users %}
+<div class="section-title">👥 Tech Buds</div>
+{% for u in users %}
+<div class="user-card">
+  <img src="/static/uploads/{{ u.avatar }}"
+       onerror="this.src='https://ui-avatars.com/api/?name={{ u.username }}&background=6c63ff&color=fff&size=48'"
+       class="ava" alt="{{ u.username }}"/>
+  <div class="info">
+    <a href="/profile/{{ u.username }}" class="uname">@{{ u.username }}</a>
+    <div class="meta">{{ u.full_name or '' }} · <span id="bud-count-{{ u.id }}">{{ u.bud_count }}</span> Tech Buds</div>
+    {% if u.skills %}<div class="meta" style="margin-top:2px;">{{ u.skills[:60] }}</div>{% endif %}
+  </div>
+  <button class="bud-btn {{ 'is-bud' if u.is_bud else 'not-bud' }}"
+          id="bud-btn-{{ u.id }}"
+          onclick="toggleBud({{ u.id }}, this)">
+    {{ '✓ Bud' if u.is_bud else '+ Add Bud' }}
+  </button>
+</div>
+{% endfor %}
+<div style="height:8px;"></div>
+{% endif %}
+
+{% if not q %}
+<div class="section-title">🔥 Trending Projects</div>
+{% endif %}
+
+{% if not projects %}
+<div class="empty-state">
+  <i class="fas fa-search"></i>
+  <h3>No results found</h3>
+  <p>Try a different search term</p>
+</div>
+{% endif %}
+
+{% for project in projects %}
+<div class="card">
+  <div class="card-header">
+    <img src="/static/uploads/{{ project.avatar }}"
+         onerror="this.src='https://ui-avatars.com/api/?name={{ project.username }}&background=6c63ff&color=fff&size=42'"
+         class="avatar" alt="{{ project.username }}"/>
+    <div class="user-info">
+      <a href="/profile/{{ project.username }}" class="username">@{{ project.username }}</a>
+      <div class="time">{{ project.created_at[:10] }}</div>
+    </div>
+  </div>
+  {% if project.image %}
+  <img src="/static/uploads/{{ project.image }}" class="card-image" alt="{{ project.title }}"/>
+  {% endif %}
+  <div class="card-body">
+    <div class="card-title">{{ project.title }}</div>
+    {% if project.description %}
+    <div class="card-desc">{{ project.description[:150] }}{% if project.description|length > 150 %}...{% endif %}</div>
+    {% endif %}
+    {% if project.tech_stack %}
+    <div class="tech-tags">
+      {% for tag in project.tech_stack.split(',') %}
+      <span class="tag">{{ tag.strip() }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="card-actions">
+    <button class="action-btn {% if project.user_liked %}liked{% endif %}" onclick="toggleLike({{ project.id }}, this)">
+      <i class="{% if project.user_liked %}fas{% else %}far{% endif %} fa-heart"></i>
+      <span class="like-count">{{ project.like_count }}</span>
+    </button>
+    <a href="/project/{{ project.id }}" class="action-btn" style="text-decoration:none;">
+      <i class="far fa-comment"></i> {{ project.comment_count }}
+    </a>
+    <button class="action-btn {% if project.user_saved %}saved{% endif %}" onclick="toggleSave({{ project.id }}, this)">
+      <i class="{% if project.user_saved %}fas{% else %}far{% endif %} fa-bookmark"></i>
+    </button>
+    <div class="card-links">
+      {% if project.github_link %}<a href="{{ project.github_link }}" target="_blank" class="link-btn"><i class="fab fa-github"></i></a>{% endif %}
+      {% if project.demo_link %}<a href="{{ project.demo_link }}" target="_blank" class="link-btn"><i class="fas fa-play"></i></a>{% endif %}
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function toggleLike(projectId, btn) {
+  const res = await fetch(`/api/like/${projectId}`, {method:'POST'});
+  const data = await res.json();
+  const icon = btn.querySelector('i');
+  const count = btn.querySelector('.like-count');
+  if (data.liked) { icon.className='fas fa-heart'; btn.classList.add('liked'); }
+  else { icon.className='far fa-heart'; btn.classList.remove('liked'); }
+  count.textContent = data.count;
+}
+async function toggleSave(projectId, btn) {
+  const res = await fetch(`/api/save/${projectId}`, {method:'POST'});
+  const data = await res.json();
+  const icon = btn.querySelector('i');
+  if (data.saved) { icon.className='fas fa-bookmark'; btn.classList.add('saved'); }
+  else { icon.className='far fa-bookmark'; btn.classList.remove('saved'); }
+}
+async function toggleBud(userId, btn) {
+  const res = await fetch(`/api/bud/${userId}`, {method:'POST'});
+  const data = await res.json();
+  const countEl = document.getElementById(`bud-count-${userId}`);
+  if (data.is_bud) { btn.textContent='✓ Bud'; btn.className='bud-btn is-bud'; }
+  else { btn.textContent='+ Add Bud'; btn.className='bud-btn not-bud'; }
+  if (countEl) countEl.textContent = data.count;
+}
+</script>
+{% endblock %}

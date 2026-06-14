@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}— Settings{% endblock %}
+{% block extra_css %}
+<style>
+.settings-section{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:14px;}
+.settings-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.settings-head i{color:var(--accent2);font-size:1rem;}
+.settings-head h3{font-size:0.92rem;font-weight:600;}
+.settings-row{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.settings-row:last-child{border-bottom:none;}
+.settings-row .label{font-size:0.88rem;font-weight:500;color:var(--text);}
+.settings-row .hint{font-size:0.75rem;color:var(--text2);margin-top:2px;}
+.badge-on{background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.3);color:var(--green);font-size:0.72rem;padding:3px 9px;border-radius:20px;font-weight:600;}
+.badge-off{background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:0.72rem;padding:3px 9px;border-radius:20px;}
+.action-btn{padding:7px 16px;border-radius:7px;font-size:0.8rem;font-weight:600;cursor:pointer;border:none;font-family:'Inter',sans-serif;transition:all 0.2s;}
+.btn-danger{background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.25);color:var(--red);}
+.btn-purple{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;}
+/* Avatar section */
+.avatar-section{padding:20px 18px;display:flex;align-items:center;gap:16px;}
+.avatar-large{width:72px;height:72px;border-radius:12px;border:2px solid var(--accent);object-fit:cover;cursor:pointer;position:relative;}
+.avatar-options{display:flex;flex-direction:column;gap:8px;}
+.av-btn{padding:7px 16px;border-radius:7px;font-size:0.8rem;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-family:'Inter',sans-serif;transition:all 0.2s;display:inline-flex;align-items:center;gap:6px;}
+.av-btn:hover{border-color:var(--accent2);color:var(--accent2);}
+.av-btn.danger:hover{border-color:var(--red);color:var(--red);}
+</style>
+{% endblock %}
+{% block content %}
+<div style="font-size:1.1rem;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+  <i class="fas fa-gear" style="color:var(--accent2);"></i> Settings
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+    <div class="alert alert-{{ category }}"><i class="fas fa-{{ 'check-circle' if category=='success' else 'exclamation-circle' }}"></i>{{ message }}</div>
+  {% endfor %}
+{% endwith %}
+
+<!-- PROFILE PHOTO -->
+<div class="settings-section">
+  <div class="settings-head"><i class="fas fa-image"></i><h3>Profile Photo</h3></div>
+  <div class="avatar-section">
+    <img src="{{ get_avatar_url(user) }}" class="avatar-large" id="preview-av" alt="avatar" onclick="document.getElementById('av-input').click()"/>
+    <div class="avatar-options">
+      <button class="av-btn" onclick="document.getElementById('av-input').click()">
+        <i class="fas fa-upload"></i> {{ 'Change Photo' if user.avatar else 'Add Photo' }}
+      </button>
+      {% if user.avatar %}
+      <button class="av-btn danger" onclick="removeAvatar()"><i class="fas fa-trash"></i> Remove Photo</button>
+      {% endif %}
+      <input type="file" id="av-input" accept="image/*" style="display:none;" onchange="uploadAvatar(event)"/>
+    </div>
+  </div>
+</div>
+
+<!-- ACCOUNT -->
+<div class="settings-section">
+  <div class="settings-head"><i class="fas fa-user"></i><h3>Account</h3></div>
+  <div class="settings-row">
+    <div><div class="label">Username</div><div class="hint" style="font-family:'JetBrains Mono',monospace;color:var(--accent2);">@{{ user.username }}</div></div>
+  </div>
+  <div class="settings-row">
+    <div><div class="label">Email</div><div class="hint">{{ user.email }}</div></div>
+    <span class="badge-on"><i class="fas fa-check"></i> Verified</span>
+  </div>
+  <div class="settings-row">
+    <div><div class="label">Edit Profile</div><div class="hint">Update name, bio and skills</div></div>
+    <a href="/edit-profile" class="action-btn btn-purple" style="text-decoration:none;">Edit</a>
+  </div>
+</div>
+
+<!-- SECURITY -->
+<div class="settings-section">
+  <div class="settings-head"><i class="fas fa-shield-halved"></i><h3>Security</h3></div>
+  <div class="settings-row">
+    <div>
+      <div class="label">Email Verification</div>
+      <div class="hint">OTP sent on signup to verify your email</div>
+    </div>
+    <span class="badge-on">Active</span>
+  </div>
+  <div class="settings-row">
+    <div>
+      <div class="label">Two-Factor Authentication (2FA)</div>
+      <div class="hint">Use Google Authenticator for extra security</div>
+    </div>
+    {% if user.two_fa_enabled %}
+      <span class="badge-on" style="margin-right:8px;">Enabled</span>
+      <form method="POST" action="/disable-2fa" style="display:inline;">
+        <button class="action-btn btn-danger" type="submit">Disable</button>
+      </form>
+    {% else %}
+      <span class="badge-off" style="margin-right:8px;">Off</span>
+      <a href="/setup-2fa" class="action-btn btn-purple" style="text-decoration:none;">Enable</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- DANGER ZONE -->
+<div class="settings-section">
+  <div class="settings-head"><i class="fas fa-right-from-bracket" style="color:var(--red);"></i><h3>Session</h3></div>
+  <div class="settings-row">
+    <div><div class="label">Logout</div><div class="hint">Sign out of your DevBuild account</div></div>
+    <a href="/logout" class="action-btn btn-danger" style="text-decoration:none;">Logout</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function uploadAvatar(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const preview = document.getElementById('preview-av');
+  const reader = new FileReader();
+  reader.onload = e => preview.src = e.target.result;
+  reader.readAsDataURL(file);
+  const fd = new FormData();
+  fd.append('avatar', file);
+  const res = await fetch('/api/upload-avatar', {method:'POST', body:fd});
+  const data = await res.json();
+  if (data.success) {
+    preview.src = data.url + '?t=' + Date.now();
+    showToast('Profile photo updated! ✅');
+  } else {
+    showToast('Upload failed: ' + data.error, true);
+  }
+}
+async function removeAvatar() {
+  if (!confirm('Remove your profile photo?')) return;
+  const res = await fetch('/api/remove-avatar', {method:'POST'});
+  const data = await res.json();
+  if (data.success) {
+    location.reload();
+  }
+}
+function showToast(msg, err=false) {
+  const t = document.createElement('div');
+  t.style.cssText = `position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:${err?'#ef4444':'#7c3aed'};color:#fff;padding:10px 20px;border-radius:8px;font-size:0.85rem;font-weight:600;z-index:999;box-shadow:0 4px 20px rgba(0,0,0,0.4);`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+</script>
+{% endblock %}

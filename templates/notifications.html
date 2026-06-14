@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}— Notifications{% endblock %}
+{% block extra_css %}
+<style>
+.notif-item {
+  display:flex; align-items:center; gap:12px;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:14px; padding:14px 16px; margin-bottom:10px;
+  transition: box-shadow 0.2s;
+}
+.notif-item:hover { box-shadow:0 4px 14px var(--glow); }
+.notif-item.unread { border-left:3px solid var(--accent); }
+.notif-avatar { width:44px; height:44px; border-radius:50%; border:2px solid var(--border); object-fit:cover; flex-shrink:0; }
+.notif-icon {
+  width:22px; height:22px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:0.65rem; margin-left:-18px; margin-top:24px;
+  flex-shrink:0; z-index:1;
+}
+.notif-icon.like { background:#ff6b9d; }
+.notif-icon.comment { background:#6c63ff; }
+.notif-icon.bud { background:#00d4ff; }
+.notif-body { flex:1; }
+.notif-text { font-size:0.88rem; line-height:1.4; }
+.notif-text a { color:var(--accent); text-decoration:none; font-weight:600; }
+.notif-text a:hover { text-decoration:underline; }
+.notif-time { font-size:0.75rem; color:var(--text2); margin-top:3px; }
+.notif-project-img { width:44px; height:44px; border-radius:8px; object-fit:cover; flex-shrink:0; }
+.page-title { font-size:1.2rem; font-weight:700; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-title"><i class="fas fa-bell" style="color:var(--accent);"></i> Notifications</div>
+
+{% if not notifs %}
+<div class="empty-state">
+  <i class="fas fa-bell-slash"></i>
+  <h3>No notifications yet</h3>
+  <p>When people like, comment or add you as a Tech Bud, you'll see it here!</p>
+</div>
+{% endif %}
+
+{% for n in notifs %}
+<div class="notif-item {% if not n.is_read %}unread{% endif %}">
+  <img src="/static/uploads/{{ n.avatar }}"
+       onerror="this.src='https://ui-avatars.com/api/?name={{ n.username }}&background=6c63ff&color=fff&size=44'"
+       class="notif-avatar" alt="{{ n.username }}"/>
+  <div class="notif-icon {{ n.type }}">
+    {% if n.type == 'like' %}<i class="fas fa-heart" style="color:#fff;"></i>
+    {% elif n.type == 'comment' %}<i class="fas fa-comment" style="color:#fff;"></i>
+    {% elif n.type == 'bud' %}<i class="fas fa-user-plus" style="color:#fff;"></i>
+    {% endif %}
+  </div>
+  <div class="notif-body">
+    <div class="notif-text">
+      <a href="/profile/{{ n.username }}">@{{ n.username }}</a>
+      {% if n.type == 'like' %}
+        ❤️ liked your project <a href="/project/{{ n.project_id }}">{{ n.project_title or 'your project' }}</a>
+      {% elif n.type == 'comment' %}
+        💬 commented on <a href="/project/{{ n.project_id }}">{{ n.project_title or 'your project' }}</a>
+      {% elif n.type == 'bud' %}
+        🤝 added you as a <strong>Tech Bud!</strong>
+      {% endif %}
+    </div>
+    <div class="notif-time">{{ n.created_at[:16].replace('T', ' ') }}</div>
+  </div>
+  {% if n.project_id and n.type != 'bud' %}
+  <a href="/project/{{ n.project_id }}" style="text-decoration:none;">
+    <div style="width:44px;height:44px;border-radius:8px;background:var(--bg3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:1.1rem;">💻</div>
+  </a>
+  {% endif %}
+</div>
+{% endfor %}
+{% endblock %}
